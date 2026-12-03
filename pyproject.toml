@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "songgen"
+version = "2.0.0"
+description = "Deterministic, music-theory-aware procedural MIDI song generator"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "MIDIUtil>=1.2.1",
+    "pydantic>=2.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+songgen = "songgen.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/songgen"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
