@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -123,6 +124,14 @@ def build_midi(song: Song) -> MIDIFile:
     return midi
 
 
+def render_midi_bytes(song: Song) -> bytes:
+    """Render `song` to Standard MIDI File bytes in memory without touching disk."""
+    midi = build_midi(song)
+    buffer = io.BytesIO()
+    midi.writeFile(buffer)
+    return buffer.getvalue()
+
+
 def write_song_midi(song: Song, output_path: str | Path) -> Path:
     """Render `song` to a Standard MIDI File at `output_path` and return the resolved path."""
     path = Path(output_path).expanduser().resolve()
@@ -130,7 +139,5 @@ def write_song_midi(song: Song, output_path: str | Path) -> Path:
         raise IsADirectoryError(f"Output path is a directory: {path}")
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    midi = build_midi(song)
-    with path.open("wb") as handle:
-        midi.writeFile(handle)
+    path.write_bytes(render_midi_bytes(song))
     return path

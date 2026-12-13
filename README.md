@@ -30,6 +30,15 @@ pip install -e ".[dev]"
 
 ## Usage
 
+### Web UI (SongGen Studio)
+
+Launch the local DAW-style Web UI (with live Web Audio synth playback, interactive multi-track piano roll, chord timeline, and instant MIDI/JSON download):
+
+```bash
+uv run songgen-web
+# Opens on http://127.0.0.1:8000 (customizable via --port)
+```
+
 ### CLI
 
 ```bash

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SongGen Studio — Procedural MIDI Generator</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>SongGen Studio</h1>
+      <span class="version-pill">v2.0</span>
+    </div>
+
+    <div class="transport">
+      <button id="play-btn" class="btn btn-primary" type="button">Play</button>
+      <button id="stop-btn" class="btn btn-secondary" type="button" disabled>Stop</button>
+      <div class="transport-readout">
+        <span id="playhead-readout">Bar 1.1</span>
+        <span class="sep">/</span>
+        <span id="total-readout">0 bars</span>
+      </div>
+      <label class="volume-control" for="volume-slider">
+        <span>Vol</span>
+        <input id="volume-slider" type="range" min="0" max="100" value="75">
+      </label>
+    </div>
+
+    <div class="actions">
+      <span id="seed-badge" class="seed-badge" title="Active deterministic seed">Seed: —</span>
+      <button id="download-midi-btn" class="btn btn-accent" type="button" disabled>Download MIDI</button>
+      <button id="download-json-btn" class="btn btn-secondary" type="button" disabled>JSON</button>
+    </div>
+  </header>
+
+  <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Song configuration">
+      <form id="config-form" class="config-form">
+        <section class="panel-group">
+          <h2>Key &amp; Style</h2>
+          <div class="field-row">
+            <label class="field">
+              <span>Root</span>
+              <select id="root-select" name="root"></select>
+            </label>
+            <label class="field">
+              <span>Scale</span>
+              <select id="scale-select" name="scale"></select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Style Preset</span>
+            <select id="style-select" name="style"></select>
+          </label>
+        </section>
+
+        <section class="panel-group">
+          <h2>Tempo &amp; Meter</h2>
+          <label class="field">
+            <span>BPM: <strong id="bpm-value">120</strong></span>
+            <input id="bpm-input" name="bpm" type="range" min="40" max="220" value="120">
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Beats / Bar</span>
+              <input id="ts-num-input" name="numerator" type="number" min="1" max="32" value="4">
+            </label>
+            <label class="field">
+              <span>Beat Unit</span>
+              <select id="ts-den-select" name="denominator"></select>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel-group">
+          <h2>Section Lengths (Bars)</h2>
+          <div class="field-grid-4">
+            <label class="field">
+              <span>Verse</span>
+              <input id="verse-bars" type="number" min="1" max="32" value="4">
+            </label>
+            <label class="field">
+              <span>Chorus</span>
+              <input id="chorus-bars" type="number" min="1" max="32" value="4">
+            </label>
+            <label class="field">
+              <span>Bridge</span>
+              <input id="bridge-bars" type="number" min="1" max="32" value="4">
+            </label>
+            <label class="field">
+              <span>Solo</span>
+              <input id="solo-bars" type="number" min="1" max="32" value="4">
+            </label>
+          </div>
+        </section>
+
+        <section class="panel-group">
+          <div class="section-header-row">
+            <h2>Structure</h2>
+            <button id="reset-structure-btn" class="btn-link" type="button">Reset</button>
+          </div>
+          <div id="structure-chips" class="structure-chips"></div>
+          <div class="structure-add-row">
+            <button class="btn-mini" type="button" data-add-section="verse">+ Verse</button>
+            <button class="btn-mini" type="button" data-add-section="chorus">+ Chorus</button>
+            <button class="btn-mini" type="button" data-add-section="bridge">+ Bridge</button>
+            <button class="btn-mini" type="button" data-add-section="solo">+ Solo</button>
+          </div>
+        </section>
+
+        <section class="panel-group">
+          <h2>Tracks &amp; Reproducibility</h2>
+          <div class="checkbox-row">
+            <label class="checkbox-label">
+              <input id="include-bass" type="checkbox" checked>
+              <span>Include Bass</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="include-drums" type="checkbox" checked>
+              <span>Include Drums</span>
+            </label>
+          </div>
+          <div class="field-row seed-row">
+            <label class="field">
+              <span>Seed (blank = random)</span>
+              <input id="seed-input" type="number" min="0" max="4294967295" placeholder="Auto">
+            </label>
+            <button id="clear-seed-btn" class="btn btn-secondary btn-compact" type="button" title="Generate with a fresh random seed">New</button>
+          </div>
+        </section>
+
+        <div class="submit-row">
+          <button id="generate-btn" class="btn btn-primary btn-full" type="submit">Generate Song</button>
+        </div>
+      </form>
+    </aside>
+
+    <section class="stage">
+      <div class="card timeline-card">
+        <div class="card-header">
+          <div>
+            <h2>Chord Progression &amp; Sections</h2>
+            <p id="song-meta" class="muted">Configure parameters and click Generate Song.</p>
+          </div>
+          <span class="hint">Click any chord bar to jump playback</span>
+        </div>
+        <div id="chord-timeline" class="chord-timeline"></div>
+      </div>
+
+      <div class="card pianoroll-card">
+        <div class="card-header">
+          <div class="mixer-controls">
+            <h2>Piano Roll</h2>
+            <div class="track-toggles" role="group" aria-label="Track visibility and audio mute">
+              <button class="track-pill active" data-track="comping" type="button">
+                <span class="swatch swatch-comping"></span>Chords
+              </button>
+              <button class="track-pill active" data-track="lead" type="button">
+                <span class="swatch swatch-lead"></span>Lead
+              </button>
+              <button class="track-pill active" data-track="bass" type="button">
+                <span class="swatch swatch-bass"></span>Bass
+              </button>
+              <button class="track-pill active" data-track="drums" type="button">
+                <span class="swatch swatch-drums"></span>Drums
+              </button>
+            </div>
+          </div>
+          <div class="zoom-controls">
+            <button id="zoom-out-btn" class="btn btn-secondary btn-compact" type="button" aria-label="Zoom out">-</button>
+            <span id="zoom-label" class="muted">100%</span>
+            <button id="zoom-in-btn" class="btn btn-secondary btn-compact" type="button" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div id="pianoroll-scroll" class="pianoroll-scroll">
+          <canvas id="pianoroll-canvas" aria-label="Multi-track MIDI piano roll"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

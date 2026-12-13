@@ -1,7 +1,7 @@
 """SongGen: Deterministic, music-theory-aware procedural MIDI song generator."""
 
 from songgen.generator import generate_song
-from songgen.midi_writer import build_midi, write_song_midi
+from songgen.midi_writer import build_midi, render_midi_bytes, write_song_midi
 from songgen.models import (
     Chord,
     NoteEvent,
@@ -31,6 +31,7 @@ __all__ = [
     "build_midi",
     "generate_song",
     "get_scale_pitch_classes",
+    "render_midi_bytes",
     "voice_lead_progression",
     "write_song_midi",
 ]
